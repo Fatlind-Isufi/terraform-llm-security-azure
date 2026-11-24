@@ -137,5 +137,3 @@ Volgende personen hebben bijgedragen aan deze sjablonen:
 - Niels Corneille
 - Patrick Van Brussel
 - Simon Rondelez
-#   t e r r a f o r m - l l m - s e c u r i t y - a z u r e  
- 
