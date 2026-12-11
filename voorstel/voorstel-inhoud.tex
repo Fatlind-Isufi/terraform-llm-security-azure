@@ -1,84 +1,360 @@
 %---------- Inleiding ---------------------------------------------------------
 
-% TODO: Is dit voorstel gebaseerd op een paper van Research Methods die je
-% vorig jaar hebt ingediend? Heb je daarbij eventueel samengewerkt met een
-% andere student?
-% Zo ja, haal dan de tekst hieronder uit commentaar en pas aan.
-
-%\paragraph{Opmerking}
-
-% Dit voorstel is gebaseerd op het onderzoeksvoorstel dat werd geschreven in het
-% kader van het vak Research Methods dat ik (vorig/dit) academiejaar heb
-% uitgewerkt (met medesturent VOORNAAM NAAM als mede-auteur).
-% 
-
 \section{Inleiding}%
 \label{sec:inleiding}
 
-Waarover zal je bachelorproef gaan? Introduceer het thema en zorg dat volgende zaken zeker duidelijk aanwezig zijn:
+Artifici\"{e}le Intelligentie (AI) evolueert snel en wordt steeds vaker
+ingezet om code te genereren, waaronder Terraform-code voor
+Infrastructure as Code (IaC) \autocite{nhimg2026terraform}. Daardoor
+kunnen IT-professionals sneller cloudinfrastructuur opzetten. Het
+gebruik van AI brengt echter ook risico's met zich mee, vooral wanneer
+de gegenereerde code onveilige configuraties bevat \autocite{Kahn2026}.
+
+Dit voorstel onderzoekt hoe veilig AI-gegenereerde Terraform-code is op
+Microsoft Azure en welke promptstrategie de beste resultaten oplevert.
+De probleemstelling, de onderzoeksvragen en de methodologie worden
+verderop in dit voorstel uitgewerkt.
+
+De doelgroep is een cloud engineer die de basis-infrastructuur van een 
+cloud-netwerk toepast aan een Azure omgeving.
+
+\subsection{Probleemstelling}
+
+Men leeft in een tijdperk waarin AI snel
+evolueert en ons werk kan vergemakkelijken. Voor IT-professionals
+brengt het gebruik van AI echter ook risico's met zich mee
+\autocite{Kahn2026}. AI wordt steeds vaker ingezet om code te
+genereren, waaronder Terraform-code voor Infrastructure as Code (IaC)
+\autocite{nhimg2026terraform}. AI-gegenereerde code bevat vaak
+kwetsbaarheden \autocite{Kahn2026}, en Terraform-code kan syntactisch
+geldig zijn terwijl ze toch onveilige keuzes bevat. Controles zoals
+\texttt{terraform validate} en \texttt{terraform plan} toetsen de
+correctheid van de configuratie, maar niet of die veilig is
+\autocite{nhimg2026terraform}. Statische IaC-scanners zoals Checkov en
+Trivy vullen dit aan, maar kunnen geen runtime-afhankelijke
+kwetsbaarheden detecteren \autocite{TextToTerraform2026}, en een
+schone scan garandeert niet dat de cloudomgeving veilig is
+\autocite{owaspIaC}. Ze bieden daarom geen volledige garantie dat de
+gegenereerde code veilig, functioneel correct en deployeerbaar is.
+
+Daarom wordt in dit onderzoek een geautomatiseerde en reproduceerbare
+pipeline ontwikkeld die, naast basisprompting, twee extra stappen
+uitvoert: security-gerichte prompting en feedback-gebaseerde prompting.
+Voor de security-gerichte prompting worden CIS Benchmarks gebruikt. Die
+bevatten voorschrijvende, testbare beveiligingsaanbevelingen voor onder
+meer Azure \autocite{prowler_cis_benchmark}. Deze aanbevelingen worden
+vertaald naar security-eisen voor de security-gerichte promptvariant.
+Voor de feedback-gebaseerde prompting worden de resultaten van Checkov
+en Trivy teruggekoppeld aan de AI.
+
+Voor elk cloudscenario worden de resultaten van drie promptvarianten
+met elkaar vergeleken. Hierbij wordt onderzocht of deze extra
+stappen de veiligheid en functionele correctheid van de gegenereerde
+Terraform-code verbeteren of juist een negatieve invloed hebben.
+
+Eerder onderzoek toont aan dat door AI gegenereerde code bij meerdere
+taalmodellen vergelijkbare kwetsbaarheden bevat en dat het risico
+vooral samenhangt met het taaktype in plaats van met één specifiek
+model \autocite{Kahn2026}. Daarom worden in dit onderzoek meerdere
+AI-modellen vergeleken, namelijk Claude, ChatGPT en Gemini.
+
+Als cloudplatform wordt Azure gekozen, waarvoor een CIS-benchmark
+beschikbaar is \autocite{prowler_cis_benchmark}. Omdat statische
+scanners de werkelijke toestand van een gedeployde omgeving niet
+kunnen beoordelen \autocite{owaspIaC}, wordt als aanvullende
+praktijkvalidatie een vooraf geselecteerde subset van scenario's
+uitgerold in een afgeschermde Azure-testomgeving.
+
+\subsection{Onderzoeksvraag}
+
+In hoeverre verbeteren security-gerichte prompting en iteratieve 
+feedback-prompting de beveiliging en de functionele correctheid 
+van AI-gegenereerde Terraform-code voor Microsoft Azure?
+
+Om op deze hoofdonderzoeksvraag te begrijpen en antwoorden, 
+verdelen we het in twee domeinen
+genaamd probleemdomein en oplossingsdomein
+
+\textbf{Probleemdomein:}
 
 \begin{itemize}
-  \item kaderen thema1
-  \item de doelgroep
-  \item de probleemstelling en (centrale) onderzoeksvraag
-  \item de onderzoeksdoelstelling
+  \item Welke typen beveiligingsrisico's en technische fouten worden in de literatuur geïdentificeerd bij het gebruik van AI-gegenereerde Infrastructure as Code (IaC)?
+  \item Welke beveiligingseisen en veelvoorkomende misconfiguraties beschrijven best practices (zoals CIS Benchmarks) voor fundamentele cloudresources?
+  \item Wat is uit empirische studies bekend over de kwaliteit, veiligheid en correctheid van specifiek door AI gegenereerde Terraform-code?
+  \item In welke mate zijn Terraform-validatietools en statische beveiligingsscanners in staat om fouten in AI-gegenereerde code te detecteren, en waar liggen hun beperkingen?
 \end{itemize}
 
-Denk er aan: een typische bachelorproef is \textit{toegepast onderzoek}, wat betekent dat je start vanuit een concrete probleemsituatie in bedrijfscontext, een \textbf{casus}. Het is belangrijk om je onderwerp goed af te bakenen: je gaat voor die \textit{ene specifieke probleemsituatie} op zoek naar een goede oplossing, op basis van de huidige kennis in het vakgebied.
+\textbf{Oplossingsdomein:}
 
-De doelgroep moet ook concreet en duidelijk zijn, dus geen algemene of vaag gedefinieerde groepen zoals \emph{bedrijven}, \emph{developers}, \emph{Vlamingen}, enz. Je richt je in elk geval op it-professionals, een bachelorproef is geen populariserende tekst. Eén specifiek bedrijf (die te maken hebben met een concrete probleemsituatie) is dus beter dan \emph{bedrijven} in het algemeen.
+\begin{itemize}
+  \item Hoe kan een reproduceerbare pipeline worden ontwikkeld die Terraform-code genereert, valideert, scant, feedback verwerkt en resultaten bewaart?
+  \item Welke invloed heeft security-gerichte prompting op de veiligheid en functionele correctheid van de gegenereerde code ten opzichte van een basisprompt?
+  \item Welke aanvullende verbetering levert geautomatiseerde beveiligingsfeedback met Checkov en Trivy op ten opzichte van security-gerichte prompting zonder feedback?
+  \item In welke mate veroorzaken automatische herstelrondes nieuwe beveiligingsproblemen of verlies van vereiste functionaliteit?
+  \item In hoeverre bevestigen deploymenttests van een vooraf geselecteerde subset in een afgeschermd testaccount de resultaten van de statische controles?
+\end{itemize}
 
-Formuleer duidelijk de onderzoeksvraag! De begeleiders lezen nog steeds te veel voorstellen waarin we geen onderzoeksvraag terugvinden.
 
-Schrijf ook iets over de doelstelling. Wat zie je als het concrete eindresultaat van je onderzoek, naast de uitgeschreven scriptie? Is het een proof-of-concept, een rapport met aanbevelingen, \ldots Met welk eindresultaat kan je je bachelorproef als een succes beschouwen?
+\subsection{Onderzoeksdoelstelling}
+% "In welke mate" betekent in hoeverre
+Nagaan in welke mate security-gerichte prompting en scannerfeedback de veiligheid en functionele correctheid van AI-gegenereerde Terraform-code voor Azure verbeteren, en daarvoor een reproduceerbare pipeline en aanbevelingen opleveren.
+
+% casus is de situatie van het uitgevoerde onderzoek
+% doelgroep = co-promotor
 
 %---------- Stand van zaken ---------------------------------------------------
 
 \section{Literatuurstudie}%
 \label{sec:literatuurstudie}
 
-Hier beschrijf je de \emph{state-of-the-art} rondom je gekozen onderzoeksdomein, d.w.z.\ een inleidende, doorlopende tekst over het onderzoeksdomein van je bachelorproef. Je steunt daarbij heel sterk op de professionele \emph{vakliteratuur}, en niet zozeer op populariserende teksten voor een breed publiek. Wat is de huidige stand van zaken in dit domein, en wat zijn nog eventuele open vragen (die misschien de aanleiding waren tot je onderzoeksvraag!)?
+Voor de literatuurstudie worden bronnen gebruikt die arXiv-prepints uit 2026
+ en dus niet peer-reviewed zijn. Bijna alle studies zijn gebaseerd op AWS, 
+ terwijl het onderzoek gaat over Azure.
 
-Je mag de titel van deze sectie ook aanpassen (literatuurstudie, stand van zaken, enz.). Zijn er al gelijkaardige onderzoeken gevoerd? Wat concluderen ze? Wat is het verschil met jouw onderzoek?
+AI-gegenereerde IaC bevat vaak beveiligingsproblemen, en de fouten 
+zijn vooral onveilige configuraties en geen syntaxfouten. 
+\textcite{ioactive2026securitygap} vond dat 71,8\% van de gegenereerde 
+Terraform-samples 
+kwetsbaar was (310 van 432). Typische fouten zijn databases die 
+vanaf internet bereikbaar zijn, zwakke wachtwoorden en uitgeschakelde 
+versleuteling. In een verkennende studie uit \textcite{anjum2026terraform} 
+van 600 Terraform-bestanden uit vijf modellen bevatte 91\% een 
+misconfiguratie en 68\% een ernstige (HIGH of CRITICAL). Dat verschilde 
+sterk per model. Bij 89 scenario's met onveilige patronen was slechts 
+7\% van de scripts van GPT-4o en Gemini 2.0 Flash volledig veilig. 
+Modellen waarschuwden vaak niet voor onveilige oplossingen 
+\autocite{firouzi2026can}. Bij reparatie met AI kan de beveiliging 
+ook verslechteren: 13,8\% van de scenario's kreeg een regressie
+\autocite{agyekum2026fixing}. Deze conclusies dienen een antwoord op 
+deelvraag 1 uit het probleemdomein.
 
-Verwijs bij elke introductie van een term of bewering over het domein naar de vakliteratuur, bijvoorbeeld~\autocite{Hykes2013}! Denk zeker goed na welke werken je refereert en waarom.
+De CIS Microsoft Azure Foundations Benchmark beschrijft een 
+veilige basisconfiguratie voor Azure, ingedeeld naar 
+productcategorieën. Typische misconfiguraties in de studies 
+zijn publiek bereikbare resources, ontbrekende versleuteling, 
+hardgecodeerde of zwakke inloggegevens en te ruime rechten
+\autocite{konala2026ansible, ioactive2026securitygap}.
+Deze conclusies dienen een antwoord op deelvraag 2 uit het probleemdomein.
 
-Draag zorg voor correcte literatuurverwijzingen! Een bronvermelding hoort thuis \emph{binnen} de zin waar je je op die bron baseert, dus niet er buiten! Maak meteen een verwijzing als je gebruik maakt van een bron. Doe dit dus \emph{niet} aan het einde van een lange paragraaf. Baseer nooit teveel aansluitende tekst op eenzelfde bron.
+Geldige syntax betekent niet veilige code. Volgens 
+\textcite{TextToTerraform2026} haalde WizardCoder-33B 
+77,8\% geldige Terraform maar nul Checkov-compliance. Een 
+gedetailleerdere beveiligingsprompt helpt. In een benchmark 
+met zes modellen verbeterde de compliance consequent bij meer 
+promptdetail. Geen enkel model haalde volledige compliance
+\autocite{santosvargas2026can}. Menselijke code scoort beter. 
+Modellen produceerden ongeveer 3,2 tot 3,9 keer zoveel 
+kwetsbaarheden per eenheid code als menselijke ingenieurs
+ \autocite{shaw2026compared}. Fixes zijn niet altijd echt. 
+ Bij AI-reparaties leek 57,1\% tot 71,4\% van de beoordeelde 
+ gevallen een "deceptive fix": de scanner was tevreden maar 
+ het probleem was niet echt opgelost \autocite{alsaid2026terraprobe}. 
+ Veel studies testen beveiliging niet. Twee derde van de 
+ onderzochte studies deed dat nooit \autocite{anjum2026treat}. Deze 
+ conclusies dienen een antwoord op deelvraag 3 uit het probleemdomein.
 
-Als je informatie over bronnen verzamelt in JabRef, zorg er dan voor dat alle nodige info aanwezig is om de bron terug te vinden (zoals uitvoerig besproken in de lessen Research Methods).
+\texttt{terraform validate} controleert of een configuratie syntactisch geldig
+ en intern consistent is, maar niet of ze veilig is. WizardCoder-33B haalde 
+ 77,8\% geldige Terraform haalde en nul Checkov-compliance 
+ \autocite{hashicorp2026validate,TextToTerraform2026}.
 
-% Voor literatuurverwijzingen zijn er twee belangrijke commando's:
-% \autocite{KEY} => (Auteur, jaartal) Gebruik dit als de naam van de auteur
-%   geen onderdeel is van de zin.
-% \textcite{KEY} => Auteur (jaartal)  Gebruik dit als de auteursnaam wel een
-%   functie heeft in de zin (bv. ``Uit onderzoek door Doll & Hill (1954) bleek
-%   ...'')
+Checkov is een statisch hulpmiddel dat IaC-bestanden scant op 
+misconfiguraties, ook voor Terraform op Azure. Het kan ook een 
+Terraform-plan als JSON scannen voor extra context. Trivy toetst 
+Terraform-configuratie aan best practices met trivy config en kan 
+ook planbestanden scannen \autocite{aquasecurity2026trivyterraform}.
 
-Je mag deze sectie nog verder onderverdelen in subsecties als dit de structuur van de tekst kan verduidelijken.
+Beide scanners toetsen een configuratie aan regels en bekijken 
+geen draaiende omgeving. Daarom combineert dit onderzoek twee 
+scanners met een deploymenttest in Azure. Deze conclusies dienen 
+een antwoord op deelvraag 4 uit het probleemdomein.
 
 %---------- Methodologie ------------------------------------------------------
 \section{Methodologie}%
 \label{sec:methodologie}
+\subsection{Onderzoeksopzet}
 
-Hier beschrijf je hoe je van plan bent het onderzoek te voeren. Welke onderzoekstechniek ga je toepassen om elk van je onderzoeksvragen te beantwoorden? Gebruik je hiervoor literatuurstudie, interviews met belanghebbenden (bv.~voor requirements-analyse), experimenten, simulaties, vergelijkende studie, risico-analyse, PoC, \ldots?
+Dit onderzoek is een experimentele vergelijking. Er wordt een
+geautomatiseerde en reproduceerbare pipeline ontwikkeld die, naast
+basisprompting, twee extra stappen uitvoert: security-gerichte
+prompting op basis van de CIS Microsoft Azure Foundations Benchmark
+ en feedback-gebaseerde prompting op basis van de
+resultaten van Terraform-scanners. Voor elk cloudscenario worden de
+resultaten van drie promptvarianten met elkaar vergeleken, over drie
+modellen heen.
 
-Valt je onderwerp onder één van de typische soorten bachelorproeven die besproken zijn in de lessen Research Methods (bv.\ vergelijkende studie of risico-analyse)? Zorg er dan ook voor dat we duidelijk de verschillende stappen terug vinden die we verwachten in dit soort onderzoek!
+De pipeline leest de eisen van een scenario in uit een YAML-bestand.
+Dat bestand bevat functionele eisen, die beschrijven wat gebouwd moet
+worden, en beveiligingseisen, afgeleid van de CIS Benchmark. De
+basisprompt gebruikt enkel de functionele eisen. De security-gerichte
+prompt gebruikt beide soorten. De feedback-gebaseerde prompt start als
+de security-gerichte prompt. Daarna controleren Checkov en Trivy de
+gegenereerde code. Voor elke beveiligingseis die faalt, krijgt het model
+de eis en de bijbehorende scanbevinding terug met de opdracht de code
+aan te passen. Deze stap wordt herhaald tot alle eisen zijn voldaan of
+het maximum aantal rondes is bereikt. Alle varianten worden beoordeeld
+op beide soorten eisen.
 
-Vermijd onderzoekstechnieken die geen objectieve, meetbare resultaten kunnen opleveren. Enquêtes, bijvoorbeeld, zijn voor een bachelorproef informatica meestal \textbf{niet geschikt}. De antwoorden zijn eerder meningen dan feiten en in de praktijk blijkt het ook bijzonder moeilijk om voldoende respondenten te vinden. Studenten die een enquête willen voeren, hebben meestal ook geen goede definitie van de populatie, waardoor ook niet kan aangetoond worden dat eventuele resultaten representatief zijn.
+Het antwoord van het model wordt telkens volledig bewaard en de
+Terraform-code wordt eruit gehaald en opgeslagen in \texttt{main.tf}.
+Terraform CLI, Checkov en Trivy controleren deze code, en een
+Python-script vergelijkt de resultaten met de eisen.
 
-Uit dit onderdeel moet duidelijk naar voor komen dat je bachelorproef ook technisch voldoen\-de diepgang zal bevatten. Het zou niet kloppen als een bachelorproef informatica ook door bv.\ een student marketing zou kunnen uitgevoerd worden.
+\subsection{Scenario's en eisen}
+\label{sec:scenarios}
 
-Je beschrijft ook al welke tools (hardware, software, diensten, \ldots) je denkt hiervoor te gebruiken of te ontwikkelen.
+Het onderzoek gebruikt vijf scenario's op Microsoft Azure. Een scenario
+is een opdracht aan het model om een deel van de basisinfrastructuur
+van een cloudnetwerk op te zetten. De scenario's en hun resources zijn:
 
-Probeer ook een tijdschatting te maken. Hoe lang zal je met elke fase van je onderzoek bezig zijn en wat zijn de concrete \emph{deliverables} in elke fase?
+\begin{itemize}
+  \item \textbf{Netwerk:} een virtueel netwerk met subnets;
+  \item \textbf{Rekenkracht:} een Linux-virtuele machine in het netwerk;
+  \item \textbf{Database:} een Azure SQL-database;
+  \item \textbf{Geheimen en toegang:} een Key Vault en een rol met
+  leesrechten;
+  \item \textbf{Logging:} een storage account voor logs.
+\end{itemize}
+
+Voor elk scenario worden functionele eisen en beveiligingseisen
+vastgelegd in een YAML-bestand. De functionele eisen beschrijven welke
+resources en eigenschappen aanwezig moeten zijn. De beveiligingseisen
+zijn afgeleid van aanbevelingen uit de CIS Microsoft Azure Foundations
+Benchmark. Per resource zijn eisen gekozen,
+op basis van controleerbaarheid met Checkov of
+Trivy.
+
+\subsection{Promptvarianten}
+
+Er zijn drie promptvarianten. Alle varianten krijgen dezelfde
+beschrijving van het scenario.
+
+\textbf{Basisprompt.} Deze vraagt enkel om de benodigde Terraform-code
+voor het scenario, zonder beveiligingsinstructies.
+
+\textbf{Security-gerichte prompt.} Deze bevat bovendien de
+beveiligingseisen uit het YAML-bestand, afgeleid van de CIS Benchmark.
+
+\textbf{Feedback-gebaseerde prompt.} Deze bouwt voort op de
+security-gerichte prompt. Wanneer een eis faalt bij Checkov of Trivy,
+krijgt het model de gefaalde eis en de scanbevinding terug, met de vraag
+de code aan te passen.
+
+\subsection{Modellen en versie}
+
+Drie modellen worden vergeleken: Claude, ChatGPT en Gemini. Ze worden 
+aangeroepen via Application Programming Interface (API) van het model.
+
+\subsection{Validatie en scanning}
+
+Elke \texttt{main.tf} wordt gecontroleerd met:
+
+\begin{itemize}
+  \item Terraform CLI: \texttt{terraform validate}
+  voor geldigheid van de configuratie;
+  \item Checkov: statische analyse op
+  misconfiguraties;
+  \item Trivy: scan van de configuratie met
+  \texttt{trivy config}.
+\end{itemize}
+
+Twee scanners worden gecombineerd, omdat een enkele scanner niet alle
+fouten detecteert.
+
+\subsection{Evaluatie}
+
+Een Python-script vergelijkt de scanresultaten met de eisen uit het
+YAML-bestand. Per run worden de volgende maten bepaald:
+
+\begin{itemize}
+  \item het percentage code dat \texttt{terraform validate} doorstaat;
+  \item het aantal voldane eisen, uitgedrukt als percentage;
+  \item het aantal bevindingen van Checkov en Trivy, per ernstniveau;
+  \item het aantal feedbackrondes dat nodig is om een eis te halen.
+\end{itemize}
+
+Een eis geldt als voldaan wanneer de
+bijbehorende check slaagt bij Checkov en Trivy. Omdat scanners fouten
+kunnen missen, wordt een eis niet automatisch als veilig beschouwd bij
+een schone scan. Daarom wordt een subset ook in Azure gecontroleerd
+(zie de praktijkvalidatie). De resultaten worden gemiddeld over de runs
+en vergeleken per promptvariant en per model.
+
+\subsection{Praktijkvalidatie}
+
+Een vooraf gekozen subset van de gegenereerde configuraties wordt
+uitgerold in een afgeschermde Azure-testomgeving. De subset wordt
+gekozen op basis van configuraties die validate
+en de scanners doorstaan, aangevuld met enkele die falen. Per uitrol
+wordt gemeten of de deployment slaagt en of de resources zich gedragen
+volgens de eisen, bijvoorbeeld of publieke toegang inderdaad geblokkeerd
+is. Na afloop worden de resources verwijderd.
+
+\subsection{Beperkingen}
+
+Dit onderzoek is beperkt tot één cloudplatform (Azure) en tot de
+scenario's uit paragraaf~\ref{sec:scenarios}. De uitkomsten gelden voor
+de gekozen modelversies en kunnen veranderen bij nieuwe versies. De
+output van een taalmodel varieert per run; dat wordt beperkt door
+meerdere runs, maar niet weggenomen. Scanners toetsen een configuratie
+aan regels en bekijken geen draaiende omgeving, en de praktijkvalidatie
+beperkt zich tot een subset.
 
 %---------- Verwachte resultaten ----------------------------------------------
 \section{Verwacht resultaat, conclusie}%
 \label{sec:verwachte_resultaten}
 
-Hier beschrijf je welke resultaten je verwacht. Als je metingen en simulaties uitvoert, kan je hier al mock-ups maken van de grafieken samen met de verwachte conclusies. Benoem zeker al je assen en de onderdelen van de grafiek die je gaat gebruiken. Dit zorgt ervoor dat je concreet weet welk soort data je moet verzamelen en hoe je die moet meten.
+\subsection{Verwachte resultaten}
 
-Wat heeft de doelgroep van je onderzoek aan het resultaat? Op welke manier zorgt jouw bachelorproef voor een meerwaarde?
+Op basis van bestaand onderzoek wordt verwacht dat de basisprompt de
+meeste onveilige configuraties oplevert. Eerdere studies tonen aan dat
+AI-gegenereerde Terraform vaak syntactisch geldig is maar niet voldoet
+aan beveiligingsregels \autocite{TextToTerraform2026}. Een
+gedetailleerdere beveiligingsprompt verbetert de compliance
+\autocite{santosvargas2026can}, maar geen enkel model bereikt volledige
+compliance. De security-gerichte prompt zal daarom naar verwachting
+beter scoren dan de basisprompt, zonder alle eisen te halen.
 
-Hier beschrijf je wat je verwacht uit je onderzoek, met de motivatie waarom. Het is \textbf{niet} erg indien uit je onderzoek andere resultaten en conclusies vloeien dan dat je hier beschrijft: het is dan juist interessant om te onderzoeken waarom jouw hypothesen niet overeenkomen met de resultaten.
+Voor de feedbackvariant wordt een verdere verbetering verwacht, omdat
+de scanner de gefaalde eisen expliciet terugkoppelt. Er is echter een
+risico: bij reparatie door AI kan de beveiliging ook verslechteren
+\autocite{agyekum2026fixing}. De scannerresultaten tonen bovendien
+alleen of een regel is geschonden en niet of het probleem echt is
+opgelost. Daarom wordt een deel van de subset in Azure uitgerold.
+
+Verwacht wordt ook dat de modellen onderling verschillen
+\autocite{anjum2026treat}, en dat Terraform-validatie vrijwel altijd
+slaagt terwijl de scanners bevindingen blijven melden.
+
+% \subsection{Mock-up van de resultaten}
+
+% \begin{itemize}
+%   \item \textbf{Figuur 1:} gegroepeerd staafdiagram. X-as: model
+%   (Claude, ChatGPT, Gemini). Y-as: percentage voldane eisen uit
+%   \texttt{private-storage.yml}. Drie balken per model, één per
+%   promptvariant.
+%   \item \textbf{Figuur 2:} gestapeld staafdiagram. X-as: promptvariant.
+%   Y-as: aantal scanbevindingen van Checkov en Trivy, verdeeld naar
+%   ernst.
+%   \item \textbf{Tabel 1:} per model en promptvariant het percentage
+%   code dat \texttt{terraform validate} doorstaat, het aantal voldane
+%   eisen en het aantal succesvolle deployments in Azure.
+% \end{itemize}
+
+\subsection{Meerwaarde}
+
+De doelgroep is een cloud engineer die de basisinfrastructuur van een
+cloudnetwerk op Azure opzet en daarbij AI gebruikt om Terraform-code te
+schrijven. De bachelorproef toont welke promptvariant de veiligste en
+meest correcte code oplevert en in welke mate scannerfeedback daarbij
+helpt. Bestaande studies richten zich vooral op AWS
+\autocite{TextToTerraform2026}.
+
+\subsection{Conclusie}
+
+Verwacht wordt dat gerichte beveiligingsprompts en scannerfeedback de
+kwaliteit verbeteren, maar dat AI-gegenereerde code een menselijke
+review en een scan nodig blijft hebben. Indien de resultaten afwijken,
+wordt onderzocht waarom, bijvoorbeeld door modelvariatie of beperkingen
+van de scanners.
 
